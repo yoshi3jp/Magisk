@@ -1,0 +1,71 @@
+cmake_minimum_required(VERSION 3.22)
+project(magiskboot_linux LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Repo root (ports/linux-magiskboot is at <root>/ports/linux-magiskboot)
+set(MAGISK_ROOT "${CMAKE_CURRENT_LIST_DIR}/../..")
+set(NATIVE_SRC   "${MAGISK_ROOT}/native/src")
+
+# Our Linux compatibility headers (android/log.h, flags.h)
+set(PORT_INC "${CMAKE_CURRENT_LIST_DIR}/include")
+
+# ---- Tooling ----
+find_program(CARGO cargo REQUIRED)
+find_package(Threads REQUIRED)
+
+# Cargo build output directory (kept inside the CMake build dir)
+set(CARGO_TARGET_DIR "${CMAKE_BINARY_DIR}/cargo-target")
+set(ENV{CARGO_TARGET_DIR} "${CARGO_TARGET_DIR}")
+
+# ---- Cargo build (magiskboot is a staticlib; generates *-rs.cpp/*.hpp files) ----
+set(BASE_RS_CPP "${NATIVE_SRC}/base/base-rs.cpp")
+set(BASE_RS_HPP "${NATIVE_SRC}/base/base-rs.hpp")
+set(BOOT_RS_CPP "${NATIVE_SRC}/boot/boot-rs.cpp")
+set(BOOT_RS_HPP "${NATIVE_SRC}/boot/boot-rs.hpp")
+
+set(MAGISKBOOT_LIB "${CARGO_TARGET_DIR}/release/libmagiskboot.a")
+
+add_custom_command(
+  OUTPUT "${MAGISKBOOT_LIB}"
+  BYPRODUCTS
+    "${BASE_RS_CPP}" "${BASE_RS_HPP}"
+    "${BOOT_RS_CPP}" "${BOOT_RS_HPP}"
+    "${MAGISKBOOT_LIB}"
+  COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CARGO_TARGET_DIR}
+          ${CARGO} +nightly build --release -p magiskboot
+  WORKING_DIRECTORY "${NATIVE_SRC}"
+  VERBATIM
+)
+
+add_custom_target(cargo_magiskboot ALL DEPENDS "${MAGISKBOOT_LIB}")
+
+# cxx runtime (provided by submodule native/src/external/cxx-rs)
+set(CXX_RUNTIME_CPP "${NATIVE_SRC}/external/cxx-rs/src/cxx.cc")
+
+add_executable(magiskboot
+  "${NATIVE_SRC}/base/base.cpp"
+  "${BASE_RS_CPP}"
+  "${NATIVE_SRC}/boot/bootimg.cpp"
+  "${BOOT_RS_CPP}"
+  "${CXX_RUNTIME_CPP}"
+)
+
+add_dependencies(magiskboot cargo_magiskboot)
+
+# Include order matters: PORT_INC must come first to satisfy <android/log.h> and <flags.h>
+target_include_directories(magiskboot PRIVATE
+  "${PORT_INC}"
+  "${NATIVE_SRC}/base/include"
+  "${NATIVE_SRC}/boot"
+  "${NATIVE_SRC}/external/cxx-rs/include"
+)
+
+target_link_libraries(magiskboot PRIVATE
+  "${MAGISKBOOT_LIB}"
+  Threads::Threads
+  dl
+)
+
+install(TARGETS magiskboot RUNTIME DESTINATION bin)
