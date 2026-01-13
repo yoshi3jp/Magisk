@@ -25,21 +25,23 @@ set(BASE_RS_HPP "${NATIVE_SRC}/base/base-rs.hpp")
 set(BOOT_RS_CPP "${NATIVE_SRC}/boot/boot-rs.cpp")
 set(BOOT_RS_HPP "${NATIVE_SRC}/boot/boot-rs.hpp")
 
-set(MAGISKBOOT_LIB "${CARGO_TARGET_DIR}/release/libmagiskboot.a")
+set(MAGISKBOOT_LIB   "${CARGO_TARGET_DIR}/release/libmagiskboot.a")
+set(CARGO_STAMP_FILE "${CMAKE_BINARY_DIR}/cargo_magiskboot.stamp")
 
 add_custom_command(
-  OUTPUT "${MAGISKBOOT_LIB}"
+  OUTPUT "${CARGO_STAMP_FILE}"
   BYPRODUCTS
     "${BASE_RS_CPP}" "${BASE_RS_HPP}"
     "${BOOT_RS_CPP}" "${BOOT_RS_HPP}"
     "${MAGISKBOOT_LIB}"
   COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CARGO_TARGET_DIR}
           ${CARGO} +nightly build --release -p magiskboot
+  COMMAND ${CMAKE_COMMAND} -E touch "${CARGO_STAMP_FILE}"
   WORKING_DIRECTORY "${NATIVE_SRC}"
   VERBATIM
 )
 
-add_custom_target(cargo_magiskboot ALL DEPENDS "${MAGISKBOOT_LIB}")
+add_custom_target(cargo_magiskboot ALL DEPENDS "${CARGO_STAMP_FILE}")
 
 # cxx runtime (provided by submodule native/src/external/cxx-rs)
 set(CXX_RUNTIME_CPP "${NATIVE_SRC}/external/cxx-rs/src/cxx.cc")
