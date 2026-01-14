@@ -33,6 +33,8 @@ find_package(Threads REQUIRED)
 
 # Cargo build output directory (kept inside the CMake build dir)
 set(CARGO_TARGET_DIR "${CMAKE_BINARY_DIR}/cargo-target")
+get_filename_component(CARGO_TARGET_DIR_ABS "${CARGO_TARGET_DIR}" ABSOLUTE)
+set(CARGO_TARGET_DIR "${CARGO_TARGET_DIR_ABS}")
 set(ENV{CARGO_TARGET_DIR} "${CARGO_TARGET_DIR}")
 
 # ---- Cargo build (magiskboot is a staticlib; generates *-rs.cpp/*.hpp files) ----
