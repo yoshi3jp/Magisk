@@ -9,8 +9,21 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::{fmt, slice, str};
 
+// Android (bionic) exposes __errno(), glibc exposes __errno_location().
+// Keep behavior identical: return a mutable reference to thread-local errno.
+#[cfg(target_os = "android")]
+#[inline]
 pub fn errno() -> &'static mut i32 {
     unsafe { &mut *libc::__errno() }
+}
+
+#[cfg(target_os = "linux")]
+#[inline]
+pub fn errno() -> &'static mut i32 {
+    extern "C" {
+        fn __errno_location() -> *mut i32;
+    }
+    unsafe { &mut *__errno_location() }
 }
 
 // When len is 0, don't care whether buf is null or not
