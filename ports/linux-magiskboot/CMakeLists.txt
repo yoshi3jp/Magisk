@@ -54,6 +54,10 @@ add_executable(magiskboot
   "${CXX_RUNTIME_CPP}"
 )
 
+target_compile_options(magiskboot PRIVATE
+  "-include" "${PORT_INC}/magisk_linux_prelude.hpp"
+)
+
 add_dependencies(magiskboot cargo_magiskboot)
 
 # Include order matters: PORT_INC must come first to satisfy <android/log.h> and <flags.h>
