@@ -52,6 +52,12 @@ add_custom_command(
 
 add_custom_target(cargo_magiskboot ALL DEPENDS "${CARGO_STAMP_FILE}")
 
+# Represent Cargo-built static lib as an imported CMake target so the linker
+# always receives a fully-qualified path and correct build ordering.
+add_library(magiskboot_rs STATIC IMPORTED GLOBAL)
+set_target_properties(magiskboot_rs PROPERTIES IMPORTED_LOCATION "${MAGISKBOOT_LIB}")
+add_dependencies(magiskboot_rs cargo_magiskboot)
+
 # cxx runtime (provided by submodule native/src/external/cxx-rs)
 set(CXX_RUNTIME_CPP "${NATIVE_SRC}/external/cxx-rs/src/cxx.cc")
 
@@ -78,7 +84,7 @@ target_include_directories(magiskboot PRIVATE
 )
 
 target_link_libraries(magiskboot PRIVATE
-  "${MAGISKBOOT_LIB}"
+  magiskboot_rs
   Threads::Threads
   dl
 )
