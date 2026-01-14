@@ -1,7 +1,16 @@
 cmake_minimum_required(VERSION 3.22)
 project(magiskboot_linux LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+# GCC rejects binding references to packed struct members used in Magisk's bootimg.hpp,
+# causing hard build failures. Clang is compatible (typically warns only).
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  message(FATAL_ERROR
+    "This port currently requires Clang. "
+    "Reconfigure with: CC=clang CXX=clang++ cmake -S ports/linux-magiskboot -B build/linux-magiskboot -G Ninja"
+  )
+endif()
+
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Repo root (ports/linux-magiskboot is at <root>/ports/linux-magiskboot)

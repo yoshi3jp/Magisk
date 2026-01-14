@@ -820,7 +820,9 @@ void repack(Utf8CStr src_img, Utf8CStr out_img, bool skip_comp) {
 
     if (boot.hdr->vendor_ramdisk_table_size()) {
         // Create a copy so we can modify it
-        ramdisk_table.assign_range(boot.vendor_ramdisk_tbl());
+        auto tbl = boot.vendor_ramdisk_tbl();
+        ramdisk_table.assign(tbl.begin(), tbl.end());
+
 
         owned_fd dirfd = xopen(VND_RAMDISK_DIR, O_RDONLY | O_CLOEXEC);
         uint32_t ramdisk_offset = 0;
