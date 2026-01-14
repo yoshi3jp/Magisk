@@ -20,7 +20,7 @@ pub fn errno() -> &'static mut i32 {
 #[cfg(target_os = "linux")]
 #[inline]
 pub fn errno() -> &'static mut i32 {
-    extern "C" {
+    unsafe extern "C" {
         fn __errno_location() -> *mut i32;
     }
     unsafe { &mut *__errno_location() }
