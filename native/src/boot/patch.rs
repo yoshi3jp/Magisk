@@ -1,4 +1,4 @@
-use base::{LoggedResult, MappedFile, MutBytesExt, Utf8CStr};
+use base::{LoggedResult, MappedFile, MutBytesExt, ResultExt, Utf8CStr};
 
 // SAFETY: assert(buf.len() >= 1) && assert(len <= buf.len())
 macro_rules! match_patterns {
@@ -104,7 +104,7 @@ fn hex2byte(hex: &[u8]) -> Vec<u8> {
 
 pub fn hexpatch(file: &Utf8CStr, from: &Utf8CStr, to: &Utf8CStr) -> bool {
     let res: LoggedResult<bool> = try {
-        let mut map = MappedFile::open_rw(file)?;
+        let mut map = MappedFile::open_rw(file).log()?;
         let pattern = hex2byte(from.as_bytes());
         let patch = hex2byte(to.as_bytes());
 

@@ -1,6 +1,6 @@
 use crate::ffi::{FileFormat, check_fmt};
 use base::nix::fcntl::OFlag;
-use base::{Chunker, FileOrStd, LoggedResult, ReadExt, Utf8CStr, Utf8CString, WriteExt, log_err};
+use base::{Chunker, FileOrStd, LoggedResult, ReadExt, ResultExt, Utf8CStr, Utf8CString, WriteExt, log_err};
 use bzip2::Compression as BzCompression;
 use bzip2::read::BzDecoder;
 use bzip2::write::BzEncoder;
@@ -280,9 +280,9 @@ pub fn compress_bytes(format: FileFormat, in_bytes: &[u8], out_fd: RawFd) {
     let mut out_file = unsafe { ManuallyDrop::new(File::from_raw_fd(out_fd)) };
 
     let _: LoggedResult<()> = try {
-        let mut encoder = get_encoder(format, out_file.deref_mut())?;
-        std::io::copy(&mut Cursor::new(in_bytes), encoder.deref_mut())?;
-        encoder.finish()?;
+        let mut encoder = get_encoder(format, out_file.deref_mut()).log()?;
+        std::io::copy(&mut Cursor::new(in_bytes), encoder.deref_mut()).log()?;
+        encoder.finish().log()?;
     };
 }
 
@@ -290,8 +290,8 @@ pub fn decompress_bytes(format: FileFormat, in_bytes: &[u8], out_fd: RawFd) {
     let mut out_file = unsafe { ManuallyDrop::new(File::from_raw_fd(out_fd)) };
 
     let _: LoggedResult<()> = try {
-        let mut decoder = get_decoder(format, in_bytes)?;
-        std::io::copy(decoder.as_mut(), out_file.deref_mut())?;
+        let mut decoder = get_decoder(format, in_bytes).log()?;
+        std::io::copy(decoder.as_mut(), out_file.deref_mut()).log()?;
     };
 }
 
