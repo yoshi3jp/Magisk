@@ -10,6 +10,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   )
 endif()
 
+# ----- Cargo target selection -----
+# Upstream Magisk is Android-first and may set a default Cargo target
+# (e.g., aarch64-linux-android) in .cargo/config*. We override it here
+# so the port reliably builds a native Ubuntu binary.
+set(MAGISKBOOT_CARGO_TARGET "x86_64-unknown-linux-gnu"
+    CACHE STRING "Rust target triple used to build magiskboot for this port")
+
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -34,7 +41,7 @@ set(BASE_RS_HPP "${NATIVE_SRC}/base/base-rs.hpp")
 set(BOOT_RS_CPP "${NATIVE_SRC}/boot/boot-rs.cpp")
 set(BOOT_RS_HPP "${NATIVE_SRC}/boot/boot-rs.hpp")
 
-set(MAGISKBOOT_LIB   "${CARGO_TARGET_DIR}/release/libmagiskboot.a")
+set(MAGISKBOOT_LIB   "${CARGO_TARGET_DIR}/${MAGISKBOOT_CARGO_TARGET}/release/libmagiskboot.a")
 set(CARGO_STAMP_FILE "${CMAKE_BINARY_DIR}/cargo_magiskboot.stamp")
 
 add_custom_command(
@@ -44,7 +51,7 @@ add_custom_command(
     "${BOOT_RS_CPP}" "${BOOT_RS_HPP}"
     "${MAGISKBOOT_LIB}"
   COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CARGO_TARGET_DIR}
-          ${CARGO} +nightly build --release -p magiskboot
+           ${CARGO} +nightly build --release --target ${MAGISKBOOT_CARGO_TARGET} -p magiskboot
   COMMAND ${CMAKE_COMMAND} -E touch "${CARGO_STAMP_FILE}"
   WORKING_DIRECTORY "${NATIVE_SRC}"
   VERBATIM
@@ -74,6 +81,7 @@ target_compile_options(magiskboot PRIVATE
 )
 
 add_dependencies(magiskboot cargo_magiskboot)
+add_dependencies(magiskboot_rs cargo_magiskboot)
 
 # Include order matters: PORT_INC must come first to satisfy <android/log.h> and <flags.h>
 target_include_directories(magiskboot PRIVATE
